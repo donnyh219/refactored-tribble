@@ -1,0 +1,220 @@
+* {
+  box-sizing: border-box;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+body, html {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: #000;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace;
+}
+#canvas-container {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+}
+#hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 10;
+  pointer-events: none;
+}
+.hud-box {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  background: rgba(8, 20, 14, 0.75);
+  border: 1px solid rgba(0, 255, 140, 0.5);
+  padding: 10px 14px;
+  border-radius: 6px;
+  color: #00ff8c;
+  font-size: 13px;
+  line-height: 1.5;
+  text-shadow: 0 0 5px rgba(0, 255, 140, 0.5);
+  pointer-events: auto;
+}
+#plane-select-container {
+  position: absolute;
+  top: 14px;
+  left: 200px;
+  pointer-events: auto;
+  background: rgba(8, 20, 14, 0.75);
+  border: 1px solid rgba(0, 255, 140, 0.5);
+  padding: 6px 12px;
+  border-radius: 6px;
+  color: #00ff8c;
+  font-size: 13px;
+}
+#plane-picker {
+  background: #08140e;
+  color: #00ff8c;
+  border: 1px solid rgba(0, 255, 140, 0.5);
+  border-radius: 4px;
+  padding: 4px 6px;
+  margin-left: 6px;
+}
+#crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 32px;
+  height: 32px;
+}
+#crosshair::before, #crosshair::after {
+  content: '';
+  position: absolute;
+  background: rgba(0, 255, 140, 0.75);
+}
+#crosshair::before { top: 15px; left: 0; width: 32px; height: 2px; }
+#crosshair::after { top: 0; left: 15px; width: 2px; height: 32px; }
+
+.hud-btn {
+  pointer-events: auto;
+  position: absolute;
+  background: rgba(15, 25, 20, 0.7);
+  border: 1px solid rgba(0, 255, 140, 0.5);
+  color: #00ff8c;
+  font-weight: 600;
+  border-radius: 6px;
+  padding: 8px 14px;
+  font-size: 13px;
+  cursor: pointer;
+}
+#btn-cam { top: 14px; right: 14px; }
+#btn-reset { top: 54px; right: 14px; }
+
+#crash-banner {
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(180, 0, 0, 0.85);
+  color: #fff;
+  border: 2px solid #ff3333;
+  border-radius: 8px;
+  padding: 12px 24px;
+  text-align: center;
+  z-index: 30;
+  pointer-events: none;
+  animation: pulse 1s infinite alternate;
+}
+#crash-banner h1 { margin: 0 0 6px 0; font-size: 20px; }
+#crash-banner p { margin: 0; font-size: 13px; }
+#fire-bar-container {
+  width: 100%;
+  height: 18px;
+  background: #330000;
+  border-radius: 9px;
+  margin-top: 8px;
+  overflow: hidden;
+  border: 1px solid #ff9999;
+}
+#fire-bar {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #ff9900, #ff0000);
+  font-size: 11px;
+  line-height: 18px;
+  font-weight: bold;
+}
+
+.action-btn {
+  position: absolute;
+  bottom: 220px;
+  right: 24px;
+  z-index: 25;
+  background: #0099ff;
+  color: white;
+  border: 2px solid #66ccff;
+  border-radius: 8px;
+  padding: 14px 22px;
+  font-size: 16px;
+  font-weight: bold;
+  box-shadow: 0 0 14px rgba(0, 153, 255, 0.8);
+  cursor: pointer;
+}
+
+#touch-controls {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 55%;
+  z-index: 20;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 24px;
+  pointer-events: none;
+}
+#throttle-zone, #stick-zone {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  touch-action: none;
+}
+.zone-label {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 12px;
+  margin-top: 8px;
+  font-weight: bold;
+}
+#throttle-track {
+  width: 36px;
+  height: 160px;
+  background: rgba(20, 30, 25, 0.6);
+  border: 2px solid rgba(0, 255, 140, 0.4);
+  border-radius: 18px;
+  position: relative;
+  touch-action: none;
+}
+#throttle-thumb {
+  position: absolute;
+  left: 2px;
+  bottom: 30%;
+  width: 28px;
+  height: 28px;
+  background: #00ff8c;
+  border-radius: 50%;
+  box-shadow: 0 0 10px #00ff8c;
+}
+#stick-base {
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  background: rgba(20, 30, 25, 0.6);
+  border: 2px solid rgba(0, 255, 140, 0.4);
+  position: relative;
+  touch-action: none;
+}
+#stick-knob {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 48px;
+  height: 48px;
+  margin-left: -24px;
+  margin-top: -24px;
+  background: #00ff8c;
+  border-radius: 50%;
+  box-shadow: 0 0 12px #00ff8c;
+}
+.hidden { display: none !important; }
+
+@keyframes pulse {
+  0% { transform: translateX(-50%) scale(1); }
+  100% { transform: translateX(-50%) scale(1.03); }
+}
