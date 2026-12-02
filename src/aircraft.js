@@ -66,41 +66,40 @@ export const PLANE_CATALOG = [
 
 export function createAircraftMesh(planeData) {
   const group = new THREE.Group();
-  const scale = 0.5; // Visual simulator scale factor
+  const scale = 0.5;
   const length = (planeData.length || 15) * scale;
   const span = (planeData.wingspan || 12) * scale;
 
   const bodyMat = new THREE.MeshStandardMaterial({
     color: planeData.color || 0xcccccc,
-    metalness: 0.6,
-    roughness: 0.3
+    metalness: 0.35,
+    roughness: 0.48
   });
   const darkMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.6 });
-  const canopyMat = new THREE.MeshPhysicalMaterial({
-    color: 0x112233,
-    roughness: 0.1,
-    transmission: 0.8,
-    transparent: true
+  const canopyMat = new THREE.MeshStandardMaterial({
+    color: 0x173b55,
+    metalness: 0.45,
+    roughness: 0.2
   });
 
-  // 1. Fuselage
+  // ConeGeometry points along +Y by default; rotate it so the nose points -Z,
+  // matching both the flight direction and the chase camera.
   const fuseGeo = new THREE.ConeGeometry(length * 0.08, length, 24);
-  fuseGeo.rotateX(Math.PI / 2);
+  fuseGeo.rotateX(-Math.PI / 2);
   const fuselage = new THREE.Mesh(fuseGeo, bodyMat);
   fuselage.castShadow = true;
+  fuselage.receiveShadow = true;
   group.add(fuselage);
 
-  // 2. Cockpit Glass
-  const canopyGeo = new THREE.SphereGeometry(length * 0.06, 16, 16);
+  const canopyGeo = new THREE.SphereGeometry(length * 0.06, 16, 12);
   canopyGeo.scale(0.8, 0.8, 2.0);
   const canopy = new THREE.Mesh(canopyGeo, canopyMat);
   canopy.position.set(0, length * 0.06, -length * 0.15);
+  canopy.castShadow = true;
   group.add(canopy);
 
-  // 3. Wings based on aerodynamic classification
   const wingShape = new THREE.Shape();
   const halfSpan = span * 0.5;
-
   if (planeData.wingShape === 'stealth' || planeData.wingShape === 'canard-delta' || planeData.wingShape === 'delta') {
     wingShape.moveTo(0, length * 0.1);
     wingShape.lineTo(halfSpan, -length * 0.3);
@@ -118,7 +117,6 @@ export function createAircraftMesh(planeData) {
     wingShape.lineTo(-halfSpan * 0.8, length * 0.1);
     wingShape.lineTo(-halfSpan, length * 0.15);
   } else {
-    // Standard / Airliner swept wing
     wingShape.moveTo(0, length * 0.05);
     wingShape.lineTo(halfSpan, -length * 0.15);
     wingShape.lineTo(halfSpan * 0.9, -length * 0.22);
@@ -129,36 +127,43 @@ export function createAircraftMesh(planeData) {
   }
   wingShape.closePath();
 
-  const wingExtrude = new THREE.ExtrudeGeometry(wingShape, { depth: length * 0.02, bevelEnabled: false });
-  wingExtrude.rotateX(Math.PI / 2);
-  const wings = new THREE.Mesh(wingExtrude, bodyMat);
-  wings.position.set(0, 0, 0);
+  // Shape coordinates use XY. Rotate by -90 degrees so the wings lie in XZ
+  // with their upper surface facing +Y and their leading edge toward -Z.
+  const wingGeometry = new THREE.ExtrudeGeometry(wingShape, {
+    depth: length * 0.025,
+    bevelEnabled: false,
+    steps: 1
+  });
+  wingGeometry.rotateX(-Math.PI / 2);
+  const wings = new THREE.Mesh(wingGeometry, bodyMat);
   wings.castShadow = true;
+  wings.receiveShadow = true;
   group.add(wings);
 
-  // 4. Tail Fins
-  const finGeo = new THREE.BufferGeometry();
+  // Two-sided fin material keeps the thin vertical tail visible from either side.
+  const finMat = bodyMat.clone();
+  finMat.side = THREE.DoubleSide;
   const finHeight = length * 0.22;
-  const finVerts = new Float32Array([
+  const finGeometry = new THREE.BufferGeometry();
+  finGeometry.setAttribute('position', new THREE.Float32BufferAttribute([
     0, 0, 0,
     0, finHeight, length * 0.18,
     0, 0, length * 0.22
-  ]);
-  finGeo.setAttribute('position', new THREE.BufferAttribute(finVerts, 3));
-  finGeo.computeVertexNormals();
-  const fin = new THREE.Mesh(finGeo, bodyMat);
+  ], 3));
+  finGeometry.computeVertexNormals();
+  const fin = new THREE.Mesh(finGeometry, finMat);
   fin.position.set(0, length * 0.04, length * 0.25);
+  fin.castShadow = true;
   group.add(fin);
 
-  // 5. Twin Engines / Exhaust
+  // Exhausts point aft (+Z), away from the nose.
   const nozzleGeo = new THREE.CylinderGeometry(length * 0.04, length * 0.045, length * 0.1, 12);
-  nozzleGeo.rotateX(Math.PI / 2);
+  nozzleGeo.rotateX(-Math.PI / 2);
   const nozzleLeft = new THREE.Mesh(nozzleGeo, darkMat);
   nozzleLeft.position.set(-length * 0.05, 0, length * 0.48);
   const nozzleRight = nozzleLeft.clone();
   nozzleRight.position.x = length * 0.05;
-  group.add(nozzleLeft);
-  group.add(nozzleRight);
+  group.add(nozzleLeft, nozzleRight);
 
   group.userData = { planeData };
   return group;
