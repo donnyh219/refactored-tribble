@@ -1,5 +1,10 @@
 const RUNWAY_HALF_WIDTH = 38;
 const RUNWAY_HALF_LENGTH = 1400;
+const AIRPORT_FLAT_X_MIN = -80;
+const AIRPORT_FLAT_X_MAX = 150;
+const AIRPORT_FLAT_Z_HALF_LENGTH = 1500;
+const AIRPORT_TERRAIN_FEATHER = 450;
+const AIRPORT_SURFACE_Y = 0.65;
 
 export function getElevation(x, z) {
   const distance = Math.hypot(x, z * 0.1);
@@ -8,7 +13,20 @@ export function getElevation(x, z) {
     Math.sin(x * 0.0003) * Math.cos(z * 0.0003) * 750 +
     Math.sin(x * 0.0012 + 1.5) * Math.cos(z * 0.001 + 0.5) * 280 +
     Math.sin(x * 0.0035) * Math.cos(z * 0.0035) * 60;
-  return hills * blend;
+
+  // Keep the runway and taxiway clear of the coarse terrain mesh. The wider
+  // airport apron also prevents terrain triangles from spanning into these
+  // narrow surfaces; feather the edge back into the procedural hills.
+  const outsideAirport = Math.max(
+    AIRPORT_FLAT_X_MIN - x,
+    x - AIRPORT_FLAT_X_MAX,
+    Math.abs(z) - AIRPORT_FLAT_Z_HALF_LENGTH,
+    0
+  );
+  const feather = THREE.MathUtils.clamp(outsideAirport / AIRPORT_TERRAIN_FEATHER, 0, 1);
+  const terrainWeight = feather * feather * (3 - 2 * feather);
+
+  return hills * blend * terrainWeight;
 }
 
 export function createTerrain(scene) {
@@ -37,7 +55,7 @@ export function createTerrain(scene) {
   terrain.receiveShadow = true;
   scene.add(terrain);
 
-  const runwayY = getElevation(0, 0) + 0.65;
+  const runwayY = AIRPORT_SURFACE_Y;
   const runway = new THREE.Mesh(
     new THREE.PlaneGeometry(RUNWAY_HALF_WIDTH * 2, RUNWAY_HALF_LENGTH * 2),
     new THREE.MeshStandardMaterial({ color: 0x292d30, roughness: 0.88 })
@@ -60,7 +78,7 @@ export function createTerrain(scene) {
     new THREE.MeshStandardMaterial({ color: 0x3a3d3f, roughness: 0.9 })
   );
   taxiway.rotation.x = -Math.PI / 2;
-  taxiway.position.set(110, getElevation(110, 0) + 0.5, 0);
+  taxiway.position.set(110, AIRPORT_SURFACE_Y, 0);
   taxiway.receiveShadow = true;
   scene.add(taxiway);
 
